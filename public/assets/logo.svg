@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-label="Titip Dulu">
+  <rect width="64" height="64" rx="16" fill="#0B2235"/>
+  <!-- Outer D arc & top bar extending cleanly over T (inspired by minimalist TD monogram) -->
+  <path d="M21 15H39.5C47.5 15 53 21.5 53 32C53 42.5 47.5 49 39.5 49H27.5V28.5H36.5" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Left T stem and top arm -->
+  <path d="M11 24.5H21.5V49" stroke="#FFFFFF" stroke-width="5.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <!-- Minimalist interlocking handshake mark in the center of D (saling tolong-menolong / sepakat aman) -->
+  <path d="M31 35.5L35.2 31.8C36.3 30.8 38 30.9 39 32L42.8 36.2" stroke="#00C466" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M45 34.5L40.8 38.5C39.7 39.5 38 39.4 37 38.3L33.5 34.8" stroke="#00C466" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M35.5 37.2L37.4 39.1M38.2 34.8L40.2 36.8" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,29 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses langsung ke file tersembunyi atau sensitif
+    RewriteRule "(^|/)\.(?!well-known)" - [F,L]
+
+    # Jika file atau folder fisik ada di public/, layani langsung
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+
+    # Arahkan semua URL lain ke front controller
+    RewriteRule ^ index.php [L,QSA]
+</IfModule>
+
+# Kompresi Gzip untuk optimasi LCP & kecepatan transfer
+<IfModule mod_deflate.c>
+    AddOutputFilterByType DEFLATE text/html text/plain text/xml text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+# Cache jangka panjang untuk aset statis (CSS, JS, WebP, SVG, gambar, font)
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|webp|png|jpg|jpeg|svg|woff2|ico)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
+</IfModule>
+
+<FilesMatch "\.(env|sql|md|log|bak|sh|json|lock)$">
+    Require all denied
+</FilesMatch>

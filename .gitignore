@@ -1,0 +1,16 @@
+.env
+/vendor/
+/storage/kyc/*
+!/storage/kyc/.gitkeep
+/storage/listings/*
+!/storage/listings/.gitkeep
+/storage/evidence/*
+!/storage/evidence/.gitkeep
+/storage/transfers/*
+!/storage/transfers/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/tailwindcss.exe
+/tailwindcss
+.DS_Store
+Thumbs.db

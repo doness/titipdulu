@@ -1,0 +1,332 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #0B3B5C;
+  --color-primary-hover: #0F5A8A;
+  --color-emerald: #00B65E;
+  --color-emerald-hover: #009E52;
+  --color-accent: #F2A93B;
+  --color-bg: #F4F6F9;
+  --color-surface: #FFFFFF;
+  --color-border: #E5E9F0;
+  --color-text: #111827;
+  --color-text-secondary: #5B6578;
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+  --color-info: #2563EB;
+  --radius-card: 16px;
+  --radius-input: 10px;
+}
+
+.dark {
+  --color-bg: #0B1120;
+  --color-surface: #111827;
+  --color-border: #243247;
+  --color-text: #F1F5F9;
+  --color-text-secondary: #94A3B8;
+  --color-emerald: #00C466;
+  --color-emerald-hover: #00A857;
+}
+
+.dark body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+}
+
+.dark header,
+.dark footer,
+.dark .bg-white,
+.dark .bg-white\/95 {
+  background-color: #111827 !important;
+}
+
+.dark .bg-\[\#FAFBFD\],
+.dark .bg-\[\#F7F8FA\],
+.dark .bg-\[\#F4F6F9\],
+.dark .bg-\[\#F0F3F8\] {
+  background-color: #162033 !important;
+}
+
+.dark .border-\[\#E3E7EE\],
+.dark .border-\[\#E5E9F0\],
+.dark .border-\[\#EAEEF4\],
+.dark .border-\[\#EEF1F6\],
+.dark .divide-\[\#E3E7EE\] > :not([hidden]) ~ :not([hidden]),
+.dark .divide-\[\#E5E9F0\] > :not([hidden]) ~ :not([hidden]) {
+  border-color: #243247 !important;
+}
+
+.dark .text-\[\#14213D\],
+.dark .text-\[\#111827\] {
+  color: #F1F5F9 !important;
+}
+
+.dark .text-\[\#5B6578\] {
+  color: #94A3B8 !important;
+}
+
+.dark .text-\[\#0B3B5C\] {
+  color: #7DD3FC !important;
+}
+
+.dark .td-card {
+  background-color: #111827;
+  border-color: #243247;
+}
+
+.dark .td-input,
+.dark .td-rupiah-input {
+  background-color: #0F172A !important;
+  border-color: #2A3A52 !important;
+  color: #F1F5F9 !important;
+}
+
+.dark .td-btn-secondary {
+  background-color: #162033;
+  color: #F1F5F9;
+  border-color: #2A3A52;
+}
+.dark .td-btn-secondary:hover {
+  background-color: #1E293B;
+}
+
+.dark .bg-\[\#EAF2F7\] {
+  background-color: #172A3A !important;
+  border-color: #254560 !important;
+}
+
+.dark .bg-\[\#E8F8F0\] {
+  background-color: #0B2E21 !important;
+}
+
+.dark .bg-\[\#FFFBEB\] {
+  background-color: #2A200B !important;
+  border-color: #6B4F14 !important;
+}
+.dark .text-\[\#78350F\],
+.dark .text-\[\#B45309\] {
+  color: #FCD34D !important;
+}
+
+.dark .bg-\[\#EFF6FF\] {
+  background-color: #13233F !important;
+  border-color: #243F70 !important;
+}
+.dark .text-\[\#1E40AF\] {
+  color: #93C5FD !important;
+}
+
+.dark .bg-\[\#F0FDF4\] {
+  background-color: #0C2A1B !important;
+  border-color: #195838 !important;
+}
+.dark .text-\[\#166534\] {
+  color: #86EFAC !important;
+}
+
+.dark .bg-\[\#FEF2F2\] {
+  background-color: #2E1316 !important;
+  border-color: #6E232B !important;
+}
+.dark .text-\[\#991B1B\] {
+  color: #FCA5A5 !important;
+}
+
+/* Perbaikan kontras hover di Dark Mode agar tidak pernah menabrak teks terang */
+.dark .hover\:bg-\[\#F7F8FA\]:hover,
+.dark .hover\:bg-\[\#F4F6F9\]:hover,
+.dark .hover\:bg-\[\#F0F3F8\]:hover,
+.dark .hover\:bg-white:hover {
+  background-color: #1E293B !important;
+  color: #F8FAFC !important;
+}
+
+.dark .hover\:bg-\[\#E8F8F0\]:hover {
+  background-color: #0F3A29 !important;
+  color: #4ADE80 !important;
+}
+
+.dark .hover\:bg-\[\#FEF2F2\]:hover {
+  background-color: #3D171C !important;
+  color: #FCA5A5 !important;
+}
+
+.dark .hover\:text-\[\#14213D\]:hover,
+.dark .hover\:text-\[\#111827\]:hover {
+  color: #FFFFFF !important;
+}
+
+.dark .hover\:text-\[\#0B3B5C\]:hover,
+.dark .hover\:text-\[\#0F5A8A\]:hover {
+  color: #7DD3FC !important;
+}
+
+.dark .hover\:text-\[\#009E52\]:hover,
+.dark .hover\:text-\[\#00B65E\]:hover {
+  color: #4ADE80 !important;
+}
+
+.dark tbody tr:hover {
+  background-color: rgba(30, 41, 59, 0.55);
+}
+
+/* Sembunyikan scrollbar bawaan Windows pada strip horizontal agar tetap bersih & profesional */
+.td-no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.td-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@layer base {
+  html {
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-size: 16px;
+    line-height: 1.6;
+    background-color: var(--color-bg);
+    color: var(--color-text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-primary-hover);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .td-container {
+    @apply mx-auto w-full max-w-[1200px] px-4 sm:px-6 lg:px-8;
+  }
+
+  .td-card {
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-card);
+    box-shadow: 0 1px 3px rgba(20, 33, 61, 0.05), 0 1px 2px rgba(20, 33, 61, 0.03);
+  }
+
+  .td-btn {
+    @apply inline-flex items-center justify-center gap-2 font-semibold text-sm rounded-[8px] px-5 min-h-[44px] transition-colors duration-150 cursor-pointer select-none;
+  }
+
+  .td-btn-primary {
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+  }
+  .td-btn-primary:hover {
+    background-color: var(--color-primary-hover);
+  }
+
+  .td-btn-accent {
+    background-color: var(--color-emerald);
+    color: #FFFFFF;
+  }
+  .td-btn-accent:hover {
+    background-color: var(--color-emerald-hover);
+  }
+
+  .td-btn-emerald {
+    background-color: var(--color-emerald);
+    color: #FFFFFF;
+  }
+  .td-btn-emerald:hover {
+    background-color: var(--color-emerald-hover);
+  }
+
+  .td-rupiah-wrap {
+    @apply relative flex items-center;
+  }
+  .td-rupiah-prefix {
+    @apply pointer-events-none absolute left-3.5 text-sm font-semibold text-[#5B6578];
+  }
+  .td-rupiah-input {
+    @apply td-input pl-10 font-semibold tracking-tight;
+  }
+
+  .td-btn-secondary {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border);
+  }
+  .td-btn-secondary:hover {
+    background-color: #F0F3F8;
+  }
+
+  .td-input {
+    @apply w-full min-h-[44px] px-3.5 py-2.5 text-sm bg-white text-[#14213D] border border-[#E3E7EE] rounded-[8px] transition-colors duration-150;
+  }
+  .td-input:focus {
+    border-color: var(--color-primary-hover);
+    outline: 2px solid rgba(15, 90, 138, 0.16);
+    outline-offset: 0;
+  }
+
+  .td-label {
+    @apply block text-sm font-medium text-[#14213D] mb-1.5;
+  }
+
+  .td-badge {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold;
+  }
+
+  .td-skeleton {
+    @apply bg-[#E8ECF2] rounded-[8px] animate-pulse;
+  }
+}
+
+/* Pola abstrak ringan untuk kartu game tanpa aset resmi publisher */
+.td-pattern-hex {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.2) 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+.td-pattern-diagonal {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.12),
+    rgba(255, 255, 255, 0.12) 6px,
+    transparent 6px,
+    transparent 14px
+  );
+}
+.td-pattern-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.24) 1px, transparent 1px);
+  background-size: 12px 12px;
+}
+.td-pattern-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+.td-pattern-waves {
+  background-image: repeating-radial-gradient(
+    circle at 0 0,
+    rgba(255, 255, 255, 0.14) 0,
+    rgba(255, 255, 255, 0.14) 4px,
+    transparent 4px,
+    transparent 14px
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

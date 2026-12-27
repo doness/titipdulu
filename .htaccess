@@ -1,0 +1,12 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses langsung ke folder dan file internal di luar public/
+    RewriteRule ^(\.env|\.git|composer\.(json|lock)|tailwind\.config\.js|tailwindcss(\.exe)?|src/|views/|storage/|migrations/|scripts/|tests/|resources/|deploy/|vendor/) - [F,L]
+
+    # Arahkan semua permintaan ke folder public/ (untuk akses http://localhost/titipdulu/)
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
