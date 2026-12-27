@@ -86,12 +86,31 @@ final class SecurityHeaders
             header('Cache-Control: no-store, no-cache, must-revalidate, private');
         }
 
-        $settings = new SettingService();
-        $ga4Id = trim($settings->string('ga4_id', Env::get('GA4_ID')));
-        $gtmId = trim($settings->string('gtm_id', ''));
-        $metaPixel = trim($settings->string('meta_pixel_id', ''));
-        $tiktokPixel = trim($settings->string('tiktok_pixel_id', ''));
-        $hasCustom = trim($settings->string('custom_head_code', '')) !== '' || trim($settings->string('custom_footer_code', '')) !== '';
+        try {
+            $settings = new SettingService();
+            $ga4Id = trim($settings->string('ga4_id', Env::get('GA4_ID')));
+            $gtmId = trim($settings->string('gtm_id', Env::get('GTM_ID')));
+            $metaPixel = trim($settings->string('meta_pixel_id', Env::get('META_PIXEL_ID')));
+            $tiktokPixel = trim($settings->string('tiktok_pixel_id', Env::get('TIKTOK_PIXEL_ID')));
+            $hasCustom = trim($settings->string('custom_head_code', '')) !== '' || trim($settings->string('custom_footer_code', '')) !== '';
+            $s3PublicUrl = trim($settings->string('s3_public_url', Env::get('S3_PUBLIC_URL', '')));
+            $authGoogleEnabled = $settings->bool('auth_google_enabled', false);
+            $neonAuthUrl = trim($settings->string('auth_neon_url', '')) ?: Env::get('NEON_AUTH_URL');
+            $authMagicEnabled = $settings->bool('auth_magic_link_enabled', true);
+            $magicPublishableKey = trim($settings->string('magic_publishable_key', ''));
+        } catch (\Throwable) {
+            // Fallback aman ke .env jika database sedang down agar tidak memicu fatal error sebelum maintenance page
+            $ga4Id = trim(Env::get('GA4_ID'));
+            $gtmId = trim(Env::get('GTM_ID'));
+            $metaPixel = trim(Env::get('META_PIXEL_ID'));
+            $tiktokPixel = trim(Env::get('TIKTOK_PIXEL_ID'));
+            $hasCustom = false;
+            $s3PublicUrl = trim(Env::get('S3_PUBLIC_URL', ''));
+            $authGoogleEnabled = false;
+            $neonAuthUrl = Env::get('NEON_AUTH_URL');
+            $authMagicEnabled = true;
+            $magicPublishableKey = trim(Env::get('MAGIC_PUBLISHABLE_KEY'));
+        }
 
         $scriptParts = ["'self'"];
         $connectParts = ["'self'"];
@@ -99,7 +118,6 @@ final class SecurityHeaders
         $frameParts = ["'none'"];
 
         // Izinkan domain publik S3 / U3 Object Storage pada img-src bila aktif
-        $s3PublicUrl = trim($settings->string('s3_public_url', Env::get('S3_PUBLIC_URL', '')));
         if ($s3PublicUrl !== '') {
             $s3Parsed = parse_url($s3PublicUrl);
             if (is_array($s3Parsed) && !empty($s3Parsed['scheme']) && !empty($s3Parsed['host'])) {
@@ -108,8 +126,7 @@ final class SecurityHeaders
         }
 
         // Neon Auth (jika aktif)
-        $neonAuthUrl = trim($settings->string('auth_neon_url', '')) ?: Env::get('NEON_AUTH_URL');
-        if ($settings->bool('auth_google_enabled', false) && $neonAuthUrl !== '') {
+        if ($authGoogleEnabled && $neonAuthUrl !== '') {
             $parsed = parse_url($neonAuthUrl);
             if (is_array($parsed) && !empty($parsed['scheme']) && !empty($parsed['host'])) {
                 $connectParts[] = $parsed['scheme'] . '://' . $parsed['host'];
@@ -118,7 +135,7 @@ final class SecurityHeaders
 
         // Magic.link Email OTP SDK (khusus halaman /masuk dan /daftar saat aktif)
         $isAuthPage = in_array(rtrim($rawPath, '/'), ['/masuk', '/daftar'], true);
-        if ($isAuthPage && $settings->bool('auth_magic_link_enabled', true) && trim($settings->string('magic_publishable_key', '')) !== '') {
+        if ($isAuthPage && $authMagicEnabled && $magicPublishableKey !== '') {
             $scriptParts[] = 'https://cdn.jsdelivr.net';
             $connectParts[] = 'https://auth.magic.link';
             $connectParts[] = 'https://api.magic.link';

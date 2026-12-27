@@ -131,7 +131,8 @@ final class ListingRepository
                    u.kyc_status AS seller_kyc_status,
                    u.seller_tier AS seller_tier,
                    u.official_store_name AS seller_official_name,
-                   (SELECT li.id FROM listing_images li WHERE li.listing_id = l.id ORDER BY li.sort_order ASC, li.id ASC LIMIT 1) AS cover_image_id,
+                   cov.cover_image_id,
+                   cov.cover_file_path,
                    COALESCE((
                        SELECT MAX(ac.bid_per_day)
                        FROM ad_campaigns ac
@@ -144,6 +145,13 @@ final class ListingRepository
             FROM listings l
             JOIN games g ON g.id = l.game_id
             JOIN users u ON u.id = l.seller_id
+            LEFT JOIN LATERAL (
+                SELECT li.id AS cover_image_id, li.file_path AS cover_file_path
+                FROM listing_images li
+                WHERE li.listing_id = l.id
+                ORDER BY li.sort_order ASC, li.id ASC
+                LIMIT 1
+            ) cov ON TRUE
             WHERE {$whereSql}
             ORDER BY {$orderBy}
             LIMIT :limit OFFSET :offset

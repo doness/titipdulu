@@ -78,9 +78,17 @@ final class StoreController
                    g.genre AS game_genre,
                    g.icon_path AS game_icon_path,
                    g.accent_color AS game_accent_color,
-                   (SELECT li.id FROM listing_images li WHERE li.listing_id = l.id ORDER BY li.sort_order ASC, li.id ASC LIMIT 1) AS cover_image_id
+                   cov.cover_image_id,
+                   cov.cover_file_path
             FROM listings l
             JOIN games g ON g.id = l.game_id
+            LEFT JOIN LATERAL (
+                SELECT li.id AS cover_image_id, li.file_path AS cover_file_path
+                FROM listing_images li
+                WHERE li.listing_id = l.id
+                ORDER BY li.sort_order ASC, li.id ASC
+                LIMIT 1
+            ) cov ON TRUE
             WHERE ' . implode(' AND ', $whereAvail) . '
             ORDER BY l.created_at DESC
             LIMIT 48
@@ -105,9 +113,17 @@ final class StoreController
                    g.genre AS game_genre,
                    g.icon_path AS game_icon_path,
                    g.accent_color AS game_accent_color,
-                   (SELECT li.id FROM listing_images li WHERE li.listing_id = l.id ORDER BY li.sort_order ASC, li.id ASC LIMIT 1) AS cover_image_id
+                   cov.cover_image_id,
+                   cov.cover_file_path
             FROM listings l
             JOIN games g ON g.id = l.game_id
+            LEFT JOIN LATERAL (
+                SELECT li.id AS cover_image_id, li.file_path AS cover_file_path
+                FROM listing_images li
+                WHERE li.listing_id = l.id
+                ORDER BY li.sort_order ASC, li.id ASC
+                LIMIT 1
+            ) cov ON TRUE
             WHERE l.seller_id = :sid
               AND (l.status = 'sold' OR (l.status = 'active' AND l.stock <= 0))
             ORDER BY l.updated_at DESC

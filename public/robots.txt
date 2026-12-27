@@ -1,4 +1,47 @@
 User-agent: *
 Allow: /
 
+# Hemat bandwidth & kuota DB: larang crawler merayapi area privat/transaksi dan filter tak terbatas
+Disallow: /admin
+Disallow: /akun
+Disallow: /api/
+Disallow: /auth/
+Disallow: /bayar/
+Disallow: /checkout/
+Disallow: /dompet
+Disallow: /iklan
+Disallow: /jual
+Disallow: /masuk
+Disallow: /daftar
+Disallow: /lupa-sandi
+Disallow: /reset-sandi
+Disallow: /pesanan
+Disallow: /pesan-tanya
+Disallow: /mock-pay/
+Disallow: /webhooks/
+Disallow: /media/kyc/
+Disallow: /media/evidence/
+Disallow: /media/transfer/
+Disallow: /media/chat/
+Disallow: /jelajah?*sort=
+Disallow: /jelajah?*min_price=
+Disallow: /jelajah?*max_price=
+Disallow: /jelajah?*q=
+
+# Batasi crawler agresif / AI scraper yang boros kuota compute
+User-agent: Bytespider
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: SemrushBot
+Crawl-delay: 10
+
+User-agent: DotBot
+Disallow: /
+
 Sitemap: https://titipdulu.com/sitemap.xml

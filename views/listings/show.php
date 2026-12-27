@@ -41,16 +41,17 @@ $reportReasons = App\Core\Copy::raw('report.reasons') ?: [];
             <div class="td-card overflow-hidden">
                 <?php if (!empty($images)): ?>
                     <div class="bg-[#F0F3F8]">
-                        <img src="/media/listing/<?= (int) $images[0]['id'] ?>" alt="<?= e((string) $listing['title']) ?>"
-                            class="w-full max-h-[420px] object-contain mx-auto">
+                        <img <?= App\Core\Asset::listingImageAttrs((int) $images[0]['id'], isset($images[0]['file_path']) ? (string) $images[0]['file_path'] : null) ?> alt="<?= e((string) $listing['title']) ?>"
+                            decoding="async" class="w-full max-h-[420px] object-contain mx-auto">
                     </div>
                     <?php if (count($images) > 1): ?>
                         <div class="p-3 grid grid-cols-4 gap-2 border-t border-[#E3E7EE] bg-white">
                             <?php foreach ($images as $img): ?>
-                                <a href="/media/listing/<?= (int) $img['id'] ?>" target="_blank" rel="noopener"
+                                <?php $imgUrl = App\Core\Asset::listingImageUrl((int) $img['id'], isset($img['file_path']) ? (string) $img['file_path'] : null); ?>
+                                <a href="<?= e($imgUrl) ?>" target="_blank" rel="noopener"
                                     class="block rounded-[8px] overflow-hidden border border-[#E3E7EE] h-20 bg-[#F7F8FA]">
-                                    <img src="/media/listing/<?= (int) $img['id'] ?>" alt="<?= e((string) $listing['title']) ?>"
-                                        loading="lazy" class="w-full h-full object-cover">
+                                    <img <?= App\Core\Asset::listingImageAttrs((int) $img['id'], isset($img['file_path']) ? (string) $img['file_path'] : null) ?> alt="<?= e((string) $listing['title']) ?>"
+                                        loading="lazy" decoding="async" class="w-full h-full object-cover">
                                 </a>
                             <?php endforeach; ?>
                         </div>

@@ -871,5 +871,8 @@ return [
         'csrf_invalid' => 'Sesi formulir tidak valid. Muat ulang halaman lalu coba lagi.',
         'server_error_heading' => 'Terjadi kendala sementara',
         'server_error' => 'Sistem sedang mengalami gangguan singkat. Data pesanan dan saldo kamu tetap aman, coba muat ulang beberapa saat lagi.',
+        'maintenance_title' => 'Sedang Dalam Pemeliharaan',
+        'maintenance_heading' => 'Kami Sedang Melakukan Pemeliharaan Singkat',
+        'maintenance_message' => 'Sistem database Titip Dulu sedang mengalami pemulihan otomatis atau pembatasan kapasitas sementara. Tenang, seluruh data pesanan, dana escrow, dan saldo kamu tetap aman.',
     ],
 ];

@@ -99,8 +99,8 @@ $platforms = is_array($game['platforms'] ?? null) ? $game['platforms'] : ['mobil
                         class="td-card p-4 flex gap-3.5 items-start hover:shadow-card-hover transition-shadow">
                         <div class="w-16 h-16 rounded-[12px] overflow-hidden shrink-0 bg-[#EAF2F7]">
                             <?php if (!empty($item['cover_image_id'])): ?>
-                                <img src="/media/listing/<?= (int) $item['cover_image_id'] ?>"
-                                    alt="<?= e((string) $item['title']) ?>" loading="lazy" class="w-full h-full object-cover">
+                                <img <?= App\Core\Asset::listingImageAttrs((int) $item['cover_image_id'], isset($item['cover_file_path']) ? (string) $item['cover_file_path'] : null) ?>
+                                    alt="<?= e((string) $item['title']) ?>" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             <?php elseif (!empty($game['icon_path'])): ?>
                                 <img src="<?= e((string) $game['icon_path']) ?>" alt="<?= e($gameName) ?>" loading="lazy"
                                     class="w-full h-full object-cover">

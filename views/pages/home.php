@@ -521,7 +521,7 @@ $hasMultipleSlides = count($heroBanners) > 1;
                 >
                     <div class="td-home-listing-thumb overflow-hidden flex items-center justify-center relative" style="background-color: <?= e($accent) ?>;">
                         <?php if (!empty($item['cover_image_id'])): ?>
-                            <img src="/media/listing/<?= (int) $item['cover_image_id'] ?>" alt="<?= e((string) $item['title']) ?>" loading="lazy" class="w-full h-full object-cover">
+                            <img <?= App\Core\Asset::listingImageAttrs((int) $item['cover_image_id'], isset($item['cover_file_path']) ? (string) $item['cover_file_path'] : null) ?> alt="<?= e((string) $item['title']) ?>" loading="lazy" decoding="async" class="w-full h-full object-cover">
                         <?php elseif (!empty($item['game_icon_path'])): ?>
                             <img <?= App\Core\Asset::imgAttrs((string) $item['game_icon_path']) ?> alt="<?= e((string) $item['game_name']) ?>" loading="lazy" decoding="async" class="w-full h-full object-cover">
                         <?php else: ?>

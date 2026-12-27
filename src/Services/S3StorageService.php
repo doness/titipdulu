@@ -292,6 +292,15 @@ final class S3StorageService
             return false;
         }
 
+        $vk = \App\Core\ValkeyClient::instance();
+        $vkKey = 'td:cache:s3_health:' . md5($cfg['public_url']);
+        if (!$forceRefresh && $vk->isAvailable()) {
+            $cached = $vk->get($vkKey);
+            if ($cached === '1' || $cached === '0') {
+                return $cached === '1';
+            }
+        }
+
         $cacheFile = BASE_PATH . '/storage/cache/s3_health.json';
         if (!$forceRefresh && is_file($cacheFile)) {
             $raw = @file_get_contents($cacheFile);
@@ -299,9 +308,13 @@ final class S3StorageService
             if (
                 is_array($decoded)
                 && ($decoded['public_url'] ?? '') === $cfg['public_url']
-                && (time() - (int) ($decoded['checked_at'] ?? 0)) < 60
+                && (time() - (int) ($decoded['checked_at'] ?? 0)) < 300
             ) {
-                return !empty($decoded['healthy']);
+                $isOk = !empty($decoded['healthy']);
+                if ($vk->isAvailable()) {
+                    $vk->set($vkKey, $isOk ? '1' : '0', 300);
+                }
+                return $isOk;
             }
         }
 
@@ -331,7 +344,11 @@ final class S3StorageService
             'public_url' => $cfg['public_url'],
             'healthy' => $healthy,
             'checked_at' => time(),
-        ]));
+        ]), LOCK_EX);
+
+        if ($vk->isAvailable()) {
+            $vk->set($vkKey, $healthy ? '1' : '0', 300);
+        }
 
         return $healthy;
     }

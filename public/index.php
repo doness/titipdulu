@@ -20,8 +20,10 @@ use App\Controllers\StoreController;
 use App\Controllers\SupportController;
 use App\Controllers\WalletController;
 use App\Core\Copy;
+use App\Core\DatabaseUnavailableException;
 use App\Core\Env;
 use App\Core\Logger;
+use App\Core\MaintenanceResponse;
 use App\Core\Request;
 use App\Core\Router;
 use App\Core\SecurityHeaders;
@@ -32,14 +34,26 @@ use App\Middleware\AuthMiddleware;
 use App\Middleware\CsrfMiddleware;
 use App\Services\SettingService;
 
-SecurityHeaders::send();
-Session::start();
-
-$preferredLang = Session::get('td_lang') ?? ($_COOKIE['td_lang'] ?? 'id');
-Copy::setLang(is_string($preferredLang) ? $preferredLang : 'id');
-
 try {
-    (new SettingService())->hydrateCopyVars();
+    $rawUriPath = (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?: '/');
+    $baseReqPath = Request::basePath();
+    if ($baseReqPath !== '' && str_starts_with($rawUriPath, $baseReqPath)) {
+        $rawUriPath = substr($rawUriPath, strlen($baseReqPath)) ?: '/';
+    }
+
+    // Fast path untuk gambar listing publik: lewati SecurityHeaders DB & Session agar hemat kuota DB
+    $isPublicListingMedia = str_starts_with($rawUriPath, '/media/listing/');
+    if ($isPublicListingMedia) {
+        header('X-Content-Type-Options: nosniff');
+    } else {
+        SecurityHeaders::send();
+        Session::start();
+
+        $preferredLang = Session::get('td_lang') ?? ($_COOKIE['td_lang'] ?? 'id');
+        Copy::setLang(is_string($preferredLang) ? $preferredLang : 'id');
+
+        (new SettingService())->hydrateCopyVars();
+    }
 
     $router = new Router();
 
@@ -226,7 +240,13 @@ try {
     $router->get('/admin/audit', [AdminController::class, 'auditIndex'], [AdminMiddleware::class]);
 
     $router->dispatch(new Request());
+} catch (DatabaseUnavailableException $e) {
+    MaintenanceResponse::send($e);
 } catch (Throwable $e) {
+    if (DatabaseUnavailableException::isUnavailableThrowable($e)) {
+        MaintenanceResponse::send($e);
+    }
+
     Logger::error('Unhandled exception', [
         'message' => $e->getMessage(),
         'file' => $e->getFile(),

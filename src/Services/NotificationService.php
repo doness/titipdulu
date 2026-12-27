@@ -40,6 +40,7 @@ final class NotificationService
     ): void {
         try {
             $this->repo->create($userId, $title, $body, $linkUrl, $category);
+            self::invalidateNavbarCache($userId);
         } catch (\Throwable $e) {
             Logger::error('Failed to store in-app notification', ['user_id' => $userId, 'message' => $e->getMessage()]);
         }
@@ -151,28 +152,25 @@ final class NotificationService
 
         try {
             $pdo = Database::connection();
-            $bStmt = $pdo->prepare("
-                SELECT status, COUNT(*) AS cnt FROM orders
-                WHERE buyer_id = :uid AND status IN ('dibuat', 'dibayar', 'barang_dikirim', 'sengketa')
+            // Gabungkan hitung order buyer & seller dalam 1 query agar hemat round-trip DB
+            $stmt = $pdo->prepare("
+                SELECT 'buyer' AS role_side, status, COUNT(*)::int AS cnt
+                FROM orders
+                WHERE buyer_id = :uid1 AND status IN ('dibuat', 'dibayar', 'barang_dikirim', 'sengketa')
+                GROUP BY status
+                UNION ALL
+                SELECT 'seller' AS role_side, status, COUNT(*)::int AS cnt
+                FROM orders
+                WHERE seller_id = :uid2 AND status IN ('dibayar', 'barang_dikirim', 'sengketa')
                 GROUP BY status
             ");
-            $bStmt->execute(['uid' => $userId]);
-            foreach ($bStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
-                $st = (string) $row['status'];
-                if (isset($buyerCounts[$st])) {
+            $stmt->execute(['uid1' => $userId, 'uid2' => $userId]);
+            foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
+                $side = (string) ($row['role_side'] ?? '');
+                $st = (string) ($row['status'] ?? '');
+                if ($side === 'buyer' && isset($buyerCounts[$st])) {
                     $buyerCounts[$st] = (int) $row['cnt'];
-                }
-            }
-
-            $sStmt = $pdo->prepare("
-                SELECT status, COUNT(*) AS cnt FROM orders
-                WHERE seller_id = :uid AND status IN ('dibayar', 'barang_dikirim', 'sengketa')
-                GROUP BY status
-            ");
-            $sStmt->execute(['uid' => $userId]);
-            foreach ($sStmt->fetchAll(PDO::FETCH_ASSOC) ?: [] as $row) {
-                $st = (string) $row['status'];
-                if (isset($sellerCounts[$st])) {
+                } elseif ($side === 'seller' && isset($sellerCounts[$st])) {
                     $sellerCounts[$st] = (int) $row['cnt'];
                 }
             }
@@ -190,9 +188,17 @@ final class NotificationService
         ];
     }
 
+    public static function invalidateNavbarCache(int $userId): void
+    {
+        if ($userId > 0) {
+            \App\Core\Cache::forget('td:nav:' . $userId);
+        }
+    }
+
     public function markAllRead(int $userId, ?string $category = null): void
     {
         $this->repo->markAllRead($userId, $category);
+        self::invalidateNavbarCache($userId);
     }
 
     public function purgeExpired(?int $days = null): int

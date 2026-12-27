@@ -88,7 +88,8 @@ final class ListingService
             return null;
         }
         if ($incrementViews && ($listing['status'] ?? '') === 'active') {
-            $this->listings->incrementViewCount($id);
+            // Buffer view_count di Valkey agar halaman listing tidak melakukan write DB per view
+            \App\Core\StatBuffer::recordListingView($id);
         }
         $listing['formatted_attributes'] = $this->schemaService->formatForDisplay(
             $listing['game_attribute_schema'] ?? [],

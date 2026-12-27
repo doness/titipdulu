@@ -25,8 +25,23 @@ final class MediaController
             exit;
         }
 
-        $image = (new ListingRepository())->findImageById($imageId);
-        if ($image === null || ($image['listing_status'] ?? '') === 'deleted') {
+        $cacheKey = 'td:cache:listing_img:' . $imageId;
+        $image = \App\Core\Cache::getJson($cacheKey);
+        if (!is_array($image)) {
+            $image = (new ListingRepository())->findImageById($imageId);
+            if ($image === null) {
+                \App\Core\Cache::setJson($cacheKey, ['missing' => true], 300);
+                http_response_code(404);
+                exit;
+            }
+            \App\Core\Cache::setJson($cacheKey, [
+                'file_path' => (string) ($image['file_path'] ?? ''),
+                'mime_type' => (string) ($image['mime_type'] ?? 'image/jpeg'),
+                'listing_status' => (string) ($image['listing_status'] ?? ''),
+            ], 86400);
+        }
+
+        if (!empty($image['missing']) || ($image['listing_status'] ?? '') === 'deleted') {
             http_response_code(404);
             exit;
         }
@@ -34,11 +49,19 @@ final class MediaController
         $filePath = (string) $image['file_path'];
         $cleanKey = str_starts_with($filePath, 's3:') ? substr($filePath, 3) : $filePath;
 
-        // Hybrid S3 + Local Fallback: redirect ke CDN S3 hanya jika Circuit Breaker menyatakan S3 sehat (HTTP 200)
+        // Prioritas 1: Redirect ke Cloudinary CDN (bila aktif, sehat, dan gambar sudah terunggah)
         if (str_starts_with($cleanKey, 'listings/')) {
+            $cld = new \App\Services\CloudinaryService();
+            if ($cld->isPriority() && $cld->isHealthy() && $cld->hasUploaded($cleanKey)) {
+                header('Cache-Control: public, max-age=31536000, immutable');
+                header('Location: ' . $cld->deliveryUrl($cleanKey), true, 302);
+                exit;
+            }
+
+            // Prioritas 2: Backup S3/U3 Altare
             $s3 = new \App\Services\S3StorageService();
             if ($s3->isPublicHealthy()) {
-                header('Cache-Control: public, max-age=86400');
+                header('Cache-Control: public, max-age=31536000, immutable');
                 header('Location: ' . $s3->publicUrl($cleanKey), true, 302);
                 exit;
             }
@@ -271,7 +294,7 @@ final class MediaController
             header('Content-Disposition: inline');
         }
         if ($publicCache) {
-            header('Cache-Control: public, max-age=86400');
+            header('Cache-Control: public, max-age=31536000, immutable');
         } else {
             header('Cache-Control: private, no-store, max-age=0');
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Cache;
 use App\Core\Database;
 use App\Core\Env;
 use App\Core\Request;
@@ -74,6 +75,14 @@ final class SeoController
 
     public function sitemapGames(Request $request): void
     {
+        $cacheKey = 'sitemap_games_xml_v1';
+        $cachedXml = Cache::getStringWithFileFallback($cacheKey, 86400);
+        if ($cachedXml !== null) {
+            header('Cache-Control: public, max-age=3600, s-maxage=86400');
+            Response::xml($cachedXml);
+            return;
+        }
+
         $today = date('Y-m-d');
         $entries = [];
 
@@ -98,7 +107,12 @@ final class SeoController
             // Kembalikan list kosong jika DB sementara sibuk
         }
 
-        $this->renderUrlSet($entries);
+        $xml = $this->buildUrlSetXml($entries);
+        if ($entries !== []) {
+            Cache::setStringWithFileFallback($cacheKey, $xml, 86400);
+        }
+        header('Cache-Control: public, max-age=3600, s-maxage=86400');
+        Response::xml($xml);
     }
 
     public function sitemapCities(Request $request): void
@@ -133,6 +147,14 @@ final class SeoController
 
     public function sitemapListings(Request $request): void
     {
+        $cacheKey = 'sitemap_listings_xml_v1';
+        $cachedXml = Cache::getStringWithFileFallback($cacheKey, 21600); // 6 jam
+        if ($cachedXml !== null) {
+            header('Cache-Control: public, max-age=1800, s-maxage=21600');
+            Response::xml($cachedXml);
+            return;
+        }
+
         $today = date('Y-m-d');
         $entries = [];
 
@@ -151,13 +173,27 @@ final class SeoController
             // Abaikan error sementara
         }
 
-        $this->renderUrlSet($entries);
+        $xml = $this->buildUrlSetXml($entries);
+        if ($entries !== []) {
+            Cache::setStringWithFileFallback($cacheKey, $xml, 21600);
+        }
+        header('Cache-Control: public, max-age=1800, s-maxage=21600');
+        Response::xml($xml);
     }
 
     /**
      * @param list<array{loc: string, priority: string, changefreq: string, lastmod: string}> $entries
      */
     private function renderUrlSet(array $entries): void
+    {
+        header('Cache-Control: public, max-age=3600, s-maxage=43200');
+        Response::xml($this->buildUrlSetXml($entries));
+    }
+
+    /**
+     * @param list<array{loc: string, priority: string, changefreq: string, lastmod: string}> $entries
+     */
+    private function buildUrlSetXml(array $entries): string
     {
         $base = rtrim(Env::get('APP_URL', 'https://titipdulu.com'), '/');
         $lines = [
@@ -169,7 +205,7 @@ final class SeoController
             $lines[] = "  <url><loc>{$loc}</loc><lastmod>{$e['lastmod']}</lastmod><changefreq>{$e['changefreq']}</changefreq><priority>{$e['priority']}</priority></url>";
         }
         $lines[] = '</urlset>';
-        Response::xml(implode("\n", $lines));
+        return implode("\n", $lines);
     }
 
     public function switchLang(Request $request): void

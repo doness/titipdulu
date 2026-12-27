@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Cache;
 use App\Core\Copy;
 use App\Core\Env;
 use App\Core\Request;
 use App\Core\View;
-use App\Repositories\GameRepository;
 use App\Repositories\ListingRepository;
+use App\Services\GameService;
 
 /**
  * Controller Programmatic SEO untuk 60 halaman landing per game (/game/{slug})
@@ -34,8 +35,8 @@ final class ProgrammaticSeoController
     public function gameLanding(Request $request): void
     {
         $slug = strtolower(trim((string) ($request->params['slug'] ?? '')));
-        $gameRepo = new GameRepository();
-        $game = $slug !== '' ? $gameRepo->findBySlug($slug) : null;
+        $gameService = new GameService();
+        $game = $slug !== '' ? $gameService->findBySlug($slug) : null;
 
         if ($game === null) {
             http_response_code(404);
@@ -47,8 +48,14 @@ final class ProgrammaticSeoController
             return;
         }
 
-        $listingsRes = (new ListingRepository())->search(['game_slug' => $slug], 1, 12);
-        $allGames = $gameRepo->allActive();
+        $cacheKey = 'td:cache:pseo_game:' . $slug;
+        $listingsRes = Cache::getJson($cacheKey);
+        if (!is_array($listingsRes)) {
+            $listingsRes = (new ListingRepository())->search(['game_slug' => $slug], 1, 12);
+            Cache::setJson($cacheKey, $listingsRes, 600);
+        }
+        $allGames = $gameService->activeGames();
+        Cache::sendPublicCacheHeaders(120, 600, 1800);
         $relatedGames = [];
         foreach ($allGames as $g) {
             if ((string) $g['slug'] === $slug) {
@@ -134,11 +141,17 @@ final class ProgrammaticSeoController
 
         $cityName = self::INGRESS_CITIES[$citySlug];
         $searchCity = explode(' ', $cityName)[0];
-        $game = (new GameRepository())->findBySlug('ingress');
-        $listingsRes = (new ListingRepository())->search([
-            'game_slug' => 'ingress',
-            'city' => $searchCity,
-        ], 1, 12);
+        $game = (new GameService())->findBySlug('ingress');
+        $cacheKey = 'td:cache:pseo_ingress_city:' . $citySlug;
+        $listingsRes = Cache::getJson($cacheKey);
+        if (!is_array($listingsRes)) {
+            $listingsRes = (new ListingRepository())->search([
+                'game_slug' => 'ingress',
+                'city' => $searchCity,
+            ], 1, 12);
+            Cache::setJson($cacheKey, $listingsRes, 600);
+        }
+        Cache::sendPublicCacheHeaders(120, 600, 1800);
 
         $appUrl = rtrim(Env::get('APP_URL', 'https://titipdulu.com'), '/');
         $jsonLd = [
@@ -180,8 +193,7 @@ final class ProgrammaticSeoController
             return;
         }
 
-        $gameRepo = new GameRepository();
-        $game = $slug !== '' ? $gameRepo->findBySlug($slug) : null;
+        $game = $slug !== '' ? (new GameService())->findBySlug($slug) : null;
         if ($game === null) {
             $this->render404();
             return;
@@ -280,7 +292,8 @@ final class ProgrammaticSeoController
             return;
         }
 
-        $game = (new GameRepository())->findBySlug($gameSlug);
+        $game = (new GameService())->findBySlug($gameSlug);
+        Cache::sendPublicCacheHeaders(120, 600, 1800);
         if ($game === null) {
             $this->render404();
             return;
@@ -366,7 +379,8 @@ final class ProgrammaticSeoController
         $pseo = new \App\Services\PseoContentService();
         $guides = $pseo->allGuides();
         $cities = \App\Services\PseoContentService::INDONESIAN_CITIES;
-        $popularGames = (new GameRepository())->allActive();
+        $popularGames = (new GameService())->activeGames();
+        Cache::sendPublicCacheHeaders(120, 600, 1800);
         $popularGames = array_values(array_filter(
             $popularGames,
             static fn (array $g): bool => in_array((string) $g['slug'], \App\Services\PseoContentService::POPULAR_CITY_GAMES, true)

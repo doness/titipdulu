@@ -260,4 +260,10 @@ return [
         'save_prefs' => 'Save Preferences',
         'manage_link' => 'Cookie Settings',
     ],
+
+    'errors' => [
+        'maintenance_title' => 'Under Maintenance',
+        'maintenance_heading' => 'We Are Performing Brief Maintenance',
+        'maintenance_message' => 'Our database is undergoing automatic recovery or temporary capacity limits. Rest assured, all orders, escrow funds, and balances remain safe.',
+    ],
 ];

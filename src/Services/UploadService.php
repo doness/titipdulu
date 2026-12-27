@@ -248,11 +248,16 @@ final class UploadService
             }
             @chmod($fullPath, 0640);
 
-            // Dual-write gambar publik listing ke S3/U3 (path DB tetap relatif agar bisa fallback lokal)
+            // Multi-CDN gambar publik listing: Prioritas Cloudinary + Backup otomatis S3/U3 Altare
             if ($safeDir === 'listings') {
+                $objectKey = 'listings/' . $filename;
+                $cld = new CloudinaryService();
+                if ($cld->isEnabled()) {
+                    $cld->uploadFile($fullPath, $objectKey);
+                }
                 $s3 = new S3StorageService();
                 if ($s3->isEnabled()) {
-                    $s3->putFile($fullPath, 'listings/' . $filename, $mime);
+                    $s3->putFile($fullPath, $objectKey, $mime);
                 }
             } else {
                 // Mirror privat terenkripsi (evidence, chat, transfer, disputes) ke S3/U3 bila diaktifkan

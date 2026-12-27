@@ -239,9 +239,10 @@ if (is_array($selectedGame ?? null)) {
                             <?php if (!empty($item['cover_image_id'])): ?>
                                 <div class="h-44 bg-[#EAF2F7] overflow-hidden relative">
                                     <img
-                                        src="/media/listing/<?= (int) $item['cover_image_id'] ?>"
+                                        <?= App\Core\Asset::listingImageAttrs((int) $item['cover_image_id'], isset($item['cover_file_path']) ? (string) $item['cover_file_path'] : null) ?>
                                         alt="<?= e((string) $item['title']) ?>"
                                         loading="lazy"
+                                        decoding="async"
                                         class="w-full h-full object-cover"
                                     >
                                     <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/95 text-[#111827]">

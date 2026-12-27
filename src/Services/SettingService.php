@@ -10,14 +10,17 @@ use App\Repositories\SettingRepository;
 
 final class SettingService
 {
+    private const VALKEY_CACHE_KEY = 'td:cache:settings_v1';
+    private const VALKEY_CACHE_TTL = 300;
+
     /** @var array<string, string>|null */
     private static ?array $cache = null;
 
-    private SettingRepository $repo;
+    private ?SettingRepository $repo;
 
     public function __construct(?SettingRepository $repo = null)
     {
-        $this->repo = $repo ?? new SettingRepository();
+        $this->repo = $repo;
     }
 
     /**
@@ -26,8 +29,30 @@ final class SettingService
     public function all(): array
     {
         if (self::$cache === null) {
+            $vk = \App\Core\ValkeyClient::instance();
+            if ($vk->isAvailable()) {
+                $cachedJson = $vk->get(self::VALKEY_CACHE_KEY);
+                if (is_string($cachedJson) && $cachedJson !== '') {
+                    $decoded = json_decode($cachedJson, true);
+                    if (is_array($decoded)) {
+                        self::$cache = array_map('strval', $decoded);
+                    }
+                }
+            }
+        }
+
+        if (self::$cache === null) {
             try {
-                self::$cache = $this->repo->all();
+                $repo = $this->repo ?? new SettingRepository();
+                $this->repo = $repo;
+                self::$cache = $repo->all();
+                $vk = \App\Core\ValkeyClient::instance();
+                if ($vk->isAvailable()) {
+                    $json = json_encode(self::$cache, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    if ($json !== false) {
+                        $vk->set(self::VALKEY_CACHE_KEY, $json, self::VALKEY_CACHE_TTL);
+                    }
+                }
             } catch (\Throwable) {
                 self::$cache = [];
             }
@@ -111,6 +136,10 @@ final class SettingService
     public static function clearCache(): void
     {
         self::$cache = null;
+        $vk = \App\Core\ValkeyClient::instance();
+        if ($vk->isAvailable()) {
+            $vk->del(self::VALKEY_CACHE_KEY);
+        }
     }
 
     public function hydrateCopyVars(): void

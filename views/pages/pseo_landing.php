@@ -188,7 +188,7 @@ $faqs = is_array($pageData['faqs'] ?? null) ? $pageData['faqs'] : [];
                     <a href="/listing/<?= (int) $item['id'] ?>" class="td-card td-home-listing-card group flex flex-col hover:border-[#00B65E] transition-colors">
                         <div class="td-home-listing-thumb relative bg-[#F4F6F9] overflow-hidden aspect-[4/3]">
                             <?php if (!empty($item['cover_image_id'])): ?>
-                                <img src="/media/listing/<?= (int) $item['cover_image_id'] ?>" alt="<?= e((string) $item['title']) ?>" loading="lazy" decoding="async" width="400" height="300" class="w-full h-full object-cover td-img-fade">
+                                <img <?= App\Core\Asset::listingImageAttrs((int) $item['cover_image_id'], isset($item['cover_file_path']) ? (string) $item['cover_file_path'] : null) ?> alt="<?= e((string) $item['title']) ?>" loading="lazy" decoding="async" width="400" height="300" class="w-full h-full object-cover td-img-fade">
                             <?php elseif (!empty($item['game_icon_path'])): ?>
                                 <div class="w-full h-full flex items-center justify-center p-6 bg-[#F4F6F9]">
                                     <img <?= App\Core\Asset::imgAttrs((string) $item['game_icon_path']) ?> alt="<?= e((string) $item['game_name']) ?>" loading="lazy" decoding="async" width="64" height="64" class="w-14 h-14 object-contain rounded-[12px]">

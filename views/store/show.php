@@ -187,7 +187,7 @@ $accentClass = $showOfficialStore
                     <a href="/listing/<?= (int) $item['id'] ?>" class="td-card td-store-product-card overflow-hidden flex flex-col">
                         <div class="td-store-thumb relative overflow-hidden flex items-center justify-center">
                             <?php if ($coverId > 0): ?>
-                                <img src="/media/listing/<?= $coverId ?>" alt="<?= e((string) $item['title']) ?>" loading="lazy" class="w-full h-full object-cover">
+                                <img <?= App\Core\Asset::listingImageAttrs($coverId, isset($item['cover_file_path']) ? (string) $item['cover_file_path'] : null) ?> alt="<?= e((string) $item['title']) ?>" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             <?php elseif ($gIcon !== ''): ?>
                                 <img src="<?= e($gIcon) ?>" alt="<?= e((string) $item['game_name']) ?>" loading="lazy" class="w-16 h-16 rounded-[14px] object-cover shadow-md">
                             <?php endif; ?>
@@ -229,7 +229,7 @@ $accentClass = $showOfficialStore
                     <div class="td-card overflow-hidden flex flex-col opacity-80">
                         <div class="td-store-thumb relative overflow-hidden flex items-center justify-center grayscale">
                             <?php if ($coverId > 0): ?>
-                                <img src="/media/listing/<?= $coverId ?>" alt="<?= e((string) $item['title']) ?>" loading="lazy" class="w-full h-full object-cover">
+                                <img <?= App\Core\Asset::listingImageAttrs($coverId, isset($item['cover_file_path']) ? (string) $item['cover_file_path'] : null) ?> alt="<?= e((string) $item['title']) ?>" loading="lazy" decoding="async" class="w-full h-full object-cover">
                             <?php elseif ($gIcon !== ''): ?>
                                 <img src="<?= e($gIcon) ?>" alt="<?= e((string) $item['game_name']) ?>" loading="lazy" class="w-16 h-16 rounded-[14px] object-cover">
                             <?php endif; ?>

@@ -31,20 +31,40 @@ final class View
         $data['navbarGames'] = $data['navbarGames'] ?? (new \App\Services\GameService())->activeGames();
         if (is_array($data['currentUser']) && !empty($data['currentUser']['id'])) {
             $uid = (int) $data['currentUser']['id'];
+            $navCacheKey = 'td:nav:' . $uid;
+            $cachedNav = (!isset($data['navbarWalletBalance']) || !isset($data['navbarNotifications']))
+                ? Cache::getJson($navCacheKey)
+                : null;
+
             if (!isset($data['navbarWalletBalance'])) {
-                try {
-                    $w = (new \App\Repositories\WalletRepository())->findByUserId($uid);
-                    $data['navbarWalletBalance'] = (int) ($w['available_balance'] ?? 0);
-                } catch (\Throwable) {
-                    $data['navbarWalletBalance'] = 0;
+                if (is_array($cachedNav) && array_key_exists('wallet_balance', $cachedNav)) {
+                    $data['navbarWalletBalance'] = (int) $cachedNav['wallet_balance'];
+                } else {
+                    try {
+                        $w = (new \App\Repositories\WalletRepository())->findByUserId($uid);
+                        $data['navbarWalletBalance'] = (int) ($w['available_balance'] ?? 0);
+                    } catch (\Throwable) {
+                        $data['navbarWalletBalance'] = 0;
+                    }
                 }
             }
             if (!isset($data['navbarNotifications'])) {
-                try {
-                    $data['navbarNotifications'] = (new \App\Services\NotificationService())->getNavbarSummary($uid);
-                } catch (\Throwable) {
-                    $data['navbarNotifications'] = null;
+                if (is_array($cachedNav) && array_key_exists('notifications', $cachedNav)) {
+                    $data['navbarNotifications'] = $cachedNav['notifications'];
+                } else {
+                    try {
+                        $data['navbarNotifications'] = (new \App\Services\NotificationService())->getNavbarSummary($uid);
+                    } catch (\Throwable) {
+                        $data['navbarNotifications'] = null;
+                    }
                 }
+            }
+
+            if ($cachedNav === null) {
+                Cache::setJson($navCacheKey, [
+                    'wallet_balance' => (int) ($data['navbarWalletBalance'] ?? 0),
+                    'notifications' => $data['navbarNotifications'],
+                ], 45);
             }
         }
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Cache;
 use App\Core\Copy;
 use App\Core\Request;
 use App\Core\View;
@@ -16,7 +17,11 @@ final class HomeController
     public function index(Request $request): void
     {
         $games = (new GameService())->activeGames();
-        $latestListings = (new ListingRepository())->search(['context' => 'home'], 1, 8)['items'];
+        $latestListings = Cache::getJson('td:cache:home_latest_v1');
+        if (!is_array($latestListings)) {
+            $latestListings = (new ListingRepository())->search(['context' => 'home'], 1, 8)['items'];
+            Cache::setJson('td:cache:home_latest_v1', $latestListings, 120);
+        }
         $promotedIds = [];
         foreach ($latestListings as $ll) {
             if ((int) ($ll['active_bid'] ?? 0) > 0) {
@@ -24,7 +29,7 @@ final class HomeController
             }
         }
         if ($promotedIds !== []) {
-            (new \App\Services\AdService())->recordListingImpressions($promotedIds);
+            \App\Core\StatBuffer::recordAdImpressions($promotedIds);
         }
         $settings = (new SettingService())->all();
         $heroBanners = (new \App\Services\HeroBannerService())->activeBanners();
@@ -35,10 +40,11 @@ final class HomeController
             }
         }
         if ($sponsoredBannerIds !== []) {
-            (new \App\Services\AdService())->recordBannerImpressions($sponsoredBannerIds);
+            \App\Core\StatBuffer::recordBannerImpressions($sponsoredBannerIds);
         }
 
         $preloadHero = !empty($heroBanners[0]['image_path']) ? (string) $heroBanners[0]['image_path'] : '/assets/hero-banner.jpg';
+        Cache::sendPublicCacheHeaders(60, 180, 600);
 
         View::render('pages/home', [
             'pageTitle' => Copy::get('meta.home_title'),

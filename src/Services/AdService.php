@@ -675,26 +675,15 @@ final class AdService
         if ($ids === []) {
             return;
         }
-        try {
-            $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $this->pdo->prepare("UPDATE hero_banners SET impressions_count = impressions_count + 1 WHERE id IN ({$placeholders})");
-            $stmt->execute($ids);
-        } catch (\Throwable) {
-            // Abaikan error statistik non-kritikal
-        }
+        \App\Core\StatBuffer::recordBannerImpressions($ids);
     }
 
     public function recordListingClick(int $listingId): void
     {
-        try {
-            $this->pdo->prepare("
-                UPDATE ad_campaigns
-                SET clicks_count = clicks_count + 1
-                WHERE listing_id = :lid AND status = 'active' AND ends_at > NOW()
-            ")->execute(['lid' => $listingId]);
-        } catch (\Throwable) {
-            // Abaikan error statistik non-kritikal
+        if ($listingId <= 0) {
+            return;
         }
+        \App\Core\StatBuffer::recordAdClick($listingId);
     }
 
     /**
@@ -706,16 +695,6 @@ final class AdService
         if ($ids === []) {
             return;
         }
-        try {
-            $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $this->pdo->prepare("
-                UPDATE ad_campaigns
-                SET impressions_count = impressions_count + 1
-                WHERE listing_id IN ({$placeholders}) AND status = 'active' AND ends_at > NOW()
-            ");
-            $stmt->execute($ids);
-        } catch (\Throwable) {
-            // Abaikan error statistik non-kritikal
-        }
+        \App\Core\StatBuffer::recordAdImpressions($ids);
     }
 }

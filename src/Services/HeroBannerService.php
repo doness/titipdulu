@@ -4,17 +4,21 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Core\Cache;
 use App\Repositories\HeroBannerRepository;
 
 final class HeroBannerService
 {
-    private HeroBannerRepository $repo;
-    private AuditLogService $audit;
+    public const CACHE_KEY_ACTIVE = 'td:cache:hero_banners_v1';
+    private const CACHE_TTL_ACTIVE = 600; // 10 menit
+
+    private ?HeroBannerRepository $repo;
+    private ?AuditLogService $audit;
 
     public function __construct(?HeroBannerRepository $repo = null, ?AuditLogService $audit = null)
     {
-        $this->repo = $repo ?? new HeroBannerRepository();
-        $this->audit = $audit ?? new AuditLogService();
+        $this->repo = $repo;
+        $this->audit = $audit;
     }
 
     /**
@@ -22,11 +26,26 @@ final class HeroBannerService
      */
     public function activeBanners(): array
     {
+        $cached = Cache::getJson(self::CACHE_KEY_ACTIVE);
+        if (is_array($cached)) {
+            /** @var list<array<string, mixed>> $cached */
+            return $cached;
+        }
+
         try {
-            return $this->repo->listActiveForHome();
+            $repo = $this->repo ?? new HeroBannerRepository();
+            $this->repo = $repo;
+            $banners = $repo->listActiveForHome();
+            Cache::setJson(self::CACHE_KEY_ACTIVE, $banners, self::CACHE_TTL_ACTIVE);
+            return $banners;
         } catch (\Throwable) {
             return [];
         }
+    }
+
+    public static function clearCache(): void
+    {
+        Cache::forget(self::CACHE_KEY_ACTIVE);
     }
 
     /**
@@ -105,25 +124,27 @@ final class HeroBannerService
         ];
 
         if ($existing === null) {
-            $newId = $this->repo->create($payload);
-            $this->audit->record($adminId, 'admin', 'hero_banner_created', 'hero_banner', (string) $newId, $ip, $userAgent, null, ['title' => $title, 'mode' => $mode]);
+            $newId = ($this->repo ??= new HeroBannerRepository())->create($payload);
+            ($this->audit ??= new AuditLogService())->record($adminId, 'admin', 'hero_banner_created', 'hero_banner', (string) $newId, $ip, $userAgent, null, ['title' => $title, 'mode' => $mode]);
         } else {
-            $this->repo->update((int) $existing['id'], $payload);
-            $this->audit->record($adminId, 'admin', 'hero_banner_updated', 'hero_banner', (string) $existing['id'], $ip, $userAgent, ['title' => $existing['title']], ['title' => $title, 'mode' => $mode]);
+            ($this->repo ??= new HeroBannerRepository())->update((int) $existing['id'], $payload);
+            ($this->audit ??= new AuditLogService())->record($adminId, 'admin', 'hero_banner_updated', 'hero_banner', (string) $existing['id'], $ip, $userAgent, ['title' => $existing['title']], ['title' => $title, 'mode' => $mode]);
         }
 
+        self::clearCache();
         return ['ok' => true];
     }
 
     public function toggle(int $id, int $adminId, string $ip, string $userAgent): void
     {
-        $row = $this->repo->findById($id);
+        $row = ($this->repo ??= new HeroBannerRepository())->findById($id);
         if ($row === null) {
             return;
         }
         $next = empty($row['is_active']);
-        $this->repo->setActive($id, $next);
-        $this->audit->record($adminId, 'admin', 'hero_banner_toggled', 'hero_banner', (string) $id, $ip, $userAgent, ['is_active' => (bool) $row['is_active']], ['is_active' => $next]);
+        ($this->repo ??= new HeroBannerRepository())->setActive($id, $next);
+        ($this->audit ??= new AuditLogService())->record($adminId, 'admin', 'hero_banner_toggled', 'hero_banner', (string) $id, $ip, $userAgent, ['is_active' => (bool) $row['is_active']], ['is_active' => $next]);
+        self::clearCache();
     }
 
     private function sanitizeUrl(string $raw): string
@@ -188,10 +209,15 @@ final class HeroBannerService
         }
         @chmod($dest, 0644);
 
-        // Dual-write ke S3/U3 (DB tetap menyimpan path relatif agar Asset::url() otomatis fallback lokal bila S3 down)
+        // Multi-CDN: Prioritas Cloudinary + Backup otomatis S3/U3 Altare (DB tetap path relatif)
+        $objectKey = 'banners/' . $filename;
+        $cld = new CloudinaryService();
+        if ($cld->isEnabled()) {
+            $cld->uploadFile($dest, $objectKey);
+        }
         $s3 = new S3StorageService();
         if ($s3->isEnabled()) {
-            $s3->putFile($dest, 'banners/' . $filename, $mime);
+            $s3->putFile($dest, $objectKey, $mime);
         }
 
         return ['ok' => true, 'path' => '/assets/banners/' . $filename];

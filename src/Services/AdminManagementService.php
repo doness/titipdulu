@@ -201,6 +201,7 @@ final class AdminManagementService
             );
         }
 
+        GameService::clearCache();
         return ['ok' => true];
     }
 
@@ -214,6 +215,7 @@ final class AdminManagementService
         $stmt = $this->pdo->prepare('UPDATE games SET is_active = :act, updated_at = NOW() WHERE id = :id');
         $stmt->execute(['act' => $next ? 'true' : 'false', 'id' => $gameId]);
         $this->audit->record($adminId, 'admin', 'game_toggled', 'game', (string) $gameId, $ip, $userAgent, ['is_active' => (bool) $game['is_active']], ['is_active' => $next]);
+        GameService::clearCache();
     }
 
     /**
@@ -984,10 +986,15 @@ final class AdminManagementService
             return ['ok' => false, 'error' => 'Gagal menyimpan gambar ke folder aset.'];
         }
 
-        // Dual-write ke S3/U3 (DB tetap menyimpan path relatif agar Asset::url() otomatis fallback lokal bila S3 down)
+        // Multi-CDN: Prioritas Cloudinary + Backup otomatis S3/U3 Altare (DB tetap path relatif)
+        $objectKey = 'games/' . $filename;
+        $cld = new CloudinaryService();
+        if ($cld->isEnabled()) {
+            $cld->uploadFile($dest, $objectKey);
+        }
         $s3 = new S3StorageService();
         if ($s3->isEnabled()) {
-            $s3->putFile($dest, 'games/' . $filename, $mime);
+            $s3->putFile($dest, $objectKey, $mime);
         }
 
         return ['ok' => true, 'path' => '/assets/games/' . $filename];
